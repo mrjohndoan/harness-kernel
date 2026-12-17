@@ -1,0 +1,63 @@
+{
+  "contracts": {
+    "path_jail_enforced": true,
+    "read_only_enforced": true,
+    "atomic_rollback_exact": true,
+    "artifact_handoff": true,
+    "capability_switch_clean": true,
+    "negative_memory_persists": true,
+    "epistemic_view_reset": true,
+    "hybrid_thought_strip_keeps_evidence": true,
+    "error_typed_rollback_guard": true
+  },
+  "microbenchmark_django_30iters": {
+    "search": {
+      "n": 30,
+      "mean_ms": 17.11,
+      "p50_ms": 17.05,
+      "p95_ms": 17.43
+    },
+    "read_file": {
+      "n": 30,
+      "mean_ms": 0.61,
+      "p50_ms": 0.61,
+      "p95_ms": 0.66
+    },
+    "checkpoint": {
+      "n": 30,
+      "mean_ms": 479.74,
+      "p50_ms": 477.12,
+      "p95_ms": 490.02
+    },
+    "edit_file": {
+      "n": 30,
+      "mean_ms": 487.6,
+      "p50_ms": 483.97,
+      "p95_ms": 503.77
+    },
+    "rollback": {
+      "n": 30,
+      "mean_ms": 185.72,
+      "p50_ms": 183.59,
+      "p95_ms": 204.4
+    }
+  },
+  "architecture_loc": {
+    "num_loops": 8,
+    "kernel_loc": 375,
+    "loops_file_total_loc": 332,
+    "per_loop_loc": {
+      "run_react_loop": 14,
+      "run_plan_exec_loop": 29,
+      "run_rollback_loop": 22,
+      "run_factory_handoff_loop": 35,
+      "run_cognitive_rollback_loop": 34,
+      "run_epistemic_handoff_loop": 46,
+      "run_guarded_cognitive_rollback_loop": 41,
+      "run_hybrid_handoff_loop": 46
+    },
+    "shared_factory_total_loc": 707,
+    "standalone_harnesses_loc": 3267,
+    "loc_reduction_pct": 78.4
+  }
+}

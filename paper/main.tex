@@ -1,0 +1,345 @@
+\documentclass{article}
+
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{nicefrac}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[colorlinks=true,citecolor=blue!60!black,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\hypersetup{
+  pdftitle={HarnessKernel: A Shared Microkernel for Execution and Cognitive Control in Agentic Software Factories},
+  pdfauthor={Dat Doan Ngoc Thien},
+  pdfcreator={LaTeX}
+}
+
+\newtheorem{definition}{Definition}
+
+\newcommand{\kernel}{\textsc{HarnessKernel}}
+\newcommand{\react}{\textsc{ReAct}}
+\newcommand{\planexec}{\textsc{Plan-Exec}}
+\newcommand{\rollback}{\textsc{Vol.\ Rollback}}
+\newcommand{\cogrb}{\textsc{Naive Cog-RB}}
+\newcommand{\guardrb}{\textsc{Guarded Cog-RB}}
+\newcommand{\handoff}{\textsc{Raw-Ledger HO}}
+\newcommand{\epist}{\textsc{Epistemic-HO}}
+\newcommand{\hybrid}{\textsc{Hybrid-HO}}
+\newcommand{\negmem}{\mathcal{M}^-}
+
+\title{HarnessKernel: A Shared Microkernel for Execution and Cognitive Control in Agentic Software Factories}
+
+\author{%
+  Dat Doan Ngoc Thien \\
+  Independent Researcher \\
+  Ho Chi Minh City, Vietnam \\
+  \texttt{johndoan110799@gmail.com} \\
+  ORCID: \href{https://orcid.org/0009-0007-4354-0663}{0009-0007-4354-0663}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Agentic software factories run diverse execution loops, including monolithic repair, read-only planning before writing, transactional rollback, and multi-model handoffs. Teams typically rebuild workspace isolation, path checks, context compaction, and grading inside every loop, duplicating error-prone code and blocking stateful handoffs. Drawing on OS microkernels, we separate execution mechanism and cognitive primitives from control policy in \kernel{}, a 375-line deterministic microkernel providing capability-scoped syscalls, atomic Git-tree checkpoints and rollbacks, a shared ledger, rollback-invariant negative memory ($\negmem$), and sliced projection with optional upstream thought stripping. Eight user-space loops mount on \kernel{} in 14--46 lines of policy code each, cutting factory code by 78.4\% over eight standalone harnesses (707 vs.\ 3,267 lines) while passing all nine contract tests. Across 135 controlled runs (1,523 steps, 373 checkpoints, zero protocol violations) on 15 gold-verified SWE-bench Verified issues using Gemini~4 Hydrogen and Claude Sonnet~5.5, pure kernel syscalls take 2.6--5.8\% of wall time and intercept 48 invalid paths centrally. Cognitive diagnostics uncover and resolve two failure modes in user space: (1) models patch in place after 97.8\% of post-edit failures (44/45), naive forced rollback incurs a \emph{Reset Tax} (66.7\% Pass@1), and error-typed, budget-gated \guardrb{} (41 lines) recovers 73.3\% Pass@1 with the fewest steps (10.4) and lowest payload (17.3k) among Hydrogen loops; (2) full reset (\epist{}) incurs an \emph{Epistemic Compression Tax} (53.3\% Pass@1), whereas thought-stripped, observation-preserving \hybrid{} (46 lines) restores 66.7\% Pass@1 (matching monolithic Sonnet~5.5), reaches 13/15 first-turn edits, offloads 37.0\% of frontier steps, and drops parse errors from 9 to 0.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Production coding agents rarely rely on one uniform execution loop. A software factory handling bug triage, multi-file repair, test writing, and verification mixes multiple control topologies: a compact ReAct loop \citep{yao2023react} for straightforward fixes, a read-only planner paired with a writer for risky changes \citep{xia2024agentless}, a checkpoint-and-rollback loop for speculative edits, and multi-model pipelines that hand localized context from a fast explorer to a frontier repair model. Current agent systems either couple a single control loop to its sandbox \citep{yang2024sweagent,wang2025openhands} or layer multi-agent conversation graphs over ad-hoc tool wrappers \citep{wu2024autogen,hong2024metagpt,qian2024chatdev}. Adding a new loop forces teams to reimplement workspace isolation, path checks, truncation rules, step caps, context masking, and grading hooks, fracturing safety enforcement and blocking direct state handoff between loops.
+
+Operating-system microkernels solved an analogous structural problem by separating \emph{mechanism} from \emph{policy} \citep{liedtke1995microkernel,engler1995exokernel}: a small, audited kernel enforces isolation, accounting, and atomic transitions while diverse user-space programs implement scheduling and application logic above a narrow syscall ABI. We apply this separation to agentic software factories in \kernel{} (Figure~\ref{fig:arch}) and extend it to \emph{cognitive control}. Beyond file isolation, two behavioral failure modes recur in coding agents: (i) \emph{Sunk-Cost Edit Bias}, where an LLM keeps patching a broken diff in place after a test failure instead of reverting to a clean tree, and (ii) \emph{cross-model handoff friction}, where forwarding raw traces inflates frontier prompt tokens and invites JSON schema drift, while over-summarizing erases verbatim code and tracebacks. \kernel{} centralizes two compact cognitive primitives inside its 375-line microkernel: a rollback-invariant \emph{Negative Memory} ($\negmem$) log recording falsified edits, and a \emph{sliced ledger projection} supporting full visibility, epistemic view reset, or upstream thought stripping while keeping raw code and test observations.
+
+Above this single microkernel, we mount eight user-space loops containing zero OS, Git, subprocess, or grading imports (14--46 LoC each), evaluated through nine deterministic contract tests, 30-iteration syscall microbenchmarks on $\sim$6,000-file Django, and 135 paired controlled runs (1,523 steps) on 15 gold-verified SWE-bench Verified issues \citep{jimenez2024swebench} across two model families (Gemini~4 Hydrogen and Claude Sonnet~5.5). Code, traces, and scripts are publicly released at \url{https://github.com/mrjohndoan/harness-kernel}. We make four contributions:
+\begin{enumerate}
+  \item \textbf{Shared execution and cognitive microkernel:} \kernel{} (375 LoC) unifies atomic Git-tree checkpoints, capability checks, canonical logging, negative memory $\negmem$, and sliced ledger projection beneath eight user-space policies (14--46 LoC each), cutting factory code by 78.4\% over eight standalone harnesses (707 vs.\ 3,267 LoC).
+  \item \textbf{Verified invariants and low systems overhead:} All nine kernel security, rollback, and cognitive-state contracts pass. On $\sim$6,000-file Django, median syscall latency is 0.61 ms for reads and 183.6 ms for atomic rollback; across 135 live runs (373 checkpoints), pure kernel overhead stays within 2.6--5.8\% of wall time with zero protocol violations (\texttt{num\_turns = 1}) and 48 centralized path-jail interceptions.
+  \item \textbf{Diagnosing and closing Sunk-Cost Edit Bias (Reset Tax):} Across non-forced loops, models patch in place after 97.8\% of post-edit failures (44/45). Unconditional kernel rollback (\cogrb{}, 34 LoC) enforces 8/8 reverts but drops Pass@1 to 66.7\% from blank-command false positives and late-budget patch wipes. Adding error-typed and budget-gated checks in user space (\guardrb{}, 41 LoC, zero kernel edits) restores 73.3\% Pass@1, rescues 3/3 intervened tasks, and achieves the fewest steps (10.4) and lowest payload (17.3k) of all five Hydrogen loops.
+  \item \textbf{Diagnosing and closing the Epistemic Compression Tax:} Full epistemic reset (\epist{}, 46 LoC) cuts frontier Sonnet payload by 20.7\% relative to \handoff{} (22.7\% vs.\ monolithic Sonnet) but eliminates first-turn edits (0/15) and drops Pass@1 to 53.3\%. Preserving verbatim code and test observations while stripping upstream thoughts (\hybrid{}, 46 LoC) restores 66.7\% Pass@1 (matching both monolithic Sonnet and \handoff{}), lifts immediate first-turn edits to 13/15 (86.7\%), cuts frontier Sonnet steps by 37.0\% (6.13 vs.\ 9.73), and drops parse errors from 9 to 0.
+\end{enumerate}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.99\linewidth]{figures/fig_kernel_arch.pdf}
+  \caption{Shared microkernel architecture of \kernel{}. Eight heterogeneous user-space control and cognitive loops (14--46 LoC each) mount above one capability-scoped syscall and cognitive ABI onto a single 375-LoC microkernel owning transactional Git-tree workspaces, the canonical ledger, negative memory $\negmem$, sliced context projection, and held-out grading.}
+  \label{fig:arch}
+\end{figure}
+
+\section{Microkernel formulation and cognitive primitives}
+\label{sec:design}
+
+We formalize an agentic software factory as a pair $(\mathcal{K}, \{\mathcal{L}_1, \dots, \mathcal{L}_m\})$, where $\mathcal{K}$ is one shared deterministic microkernel and each $\mathcal{L}_j$ is a thin user-space loop operating strictly through $\mathcal{K}$'s syscall ABI.
+
+\subsection{Kernel state, transactional workspace, and cognitive primitives}
+\label{sec:kernel_state}
+
+At step $t \in \{0, \dots, T_{\max}\}$, the kernel maintains a seven-tuple state:
+\begin{equation}
+  \label{eq:kernel_state}
+  \Sigma_t = \bigl(W_t, \mathcal{C}_t, \Lambda_t, \mathcal{A}_t, \negmem_t, h_t, \kappa_t\bigr),
+\end{equation}
+where $W_t$ is an isolated detached Git worktree initialized at issue commit $c_0$, $\mathcal{C}_t = \{(\mathrm{id}_r, \tau_r)\}$ maps checkpoint IDs to content-addressed Git tree OIDs $\tau_r$, $\Lambda_t = (e_1, \dots, e_t)$ is the append-only canonical event ledger, $\mathcal{A}_t$ stores cross-loop artifacts, $\negmem_t$ is the rollback-invariant negative memory log, $h_t \in \{0, \dots, t\}$ marks a stage-boundary ledger index, and $\kappa_t \in \{\texttt{read\_only}, \texttt{read\_write}\}$ is the enforced capability bit.
+
+\begin{definition}[Kernel-enforced capability and path jail]
+  \label{def:cap}
+  For any syscall $a = (\mathrm{op}, \mathrm{args})$, let $\mathrm{Mut}(\mathrm{op}) = \mathbf{1}[\mathrm{op} \in \{\texttt{edit\_file}, \texttt{rollback}\}]$ and let $\mathrm{InRoot}(p, W_t)$ hold iff $p$ is relative, contains no null bytes, and resolves inside $W_t$. \textup{\kernel{}} returns \texttt{PERMISSION\_DENIED} whenever $(\kappa_t = \texttt{read\_only} \land \mathrm{Mut}(\mathrm{op}))$ or $\neg \mathrm{InRoot}(p, W_t)$, regardless of user-space prompts.
+\end{definition}
+
+\paragraph{Atomic Git-tree checkpoints and rollback.}
+Copying a repository before every edit wastes gigabytes of disk and seconds of I/O. \kernel{} captures atomic workspace snapshots using a temporary Git index file $I_{\mathrm{cp}}$:
+\begin{equation}
+  \label{eq:checkpoint}
+  \tau_r = \texttt{write-tree}\bigl(\texttt{add -A}(W_t, I_{\mathrm{cp}})\bigr),
+\end{equation}
+hashing tracked and untracked changes into the object store without mutating the worktree's visible \texttt{git diff}. Calling \texttt{rollback($\mathrm{id}_r$)} executes \texttt{read-tree --reset -u $\tau_r$}, \texttt{clean -fd}, and \texttt{reset HEAD}, restoring byte-exact workspace state (including removing stray untracked files) in under 200 ms on $\sim$6,000-file Django. Every successful \texttt{edit\_file} auto-creates a pre-edit checkpoint $\mathrm{cp}_r$, giving every mounted loop transactional safety at zero policy code cost.
+
+\paragraph{Rollback-invariant negative memory ($\negmem$).}
+Reverting $W_t$ back to $\tau_r$ after a failed test erases workspace evidence of the broken edit, risking repeated attempts of the same bad patch. \kernel{} maintains an append-only list $\negmem_t$ outside $W_t$:
+\begin{equation}
+  \label{eq:negmem}
+  \negmem_{t+1} = \negmem_t \cup \bigl\{(\mathrm{id}_r, \Delta_t, \mathrm{err}_t)\bigr\},
+\end{equation}
+recording the reverted checkpoint ID $\mathrm{id}_r$, bounded diff excerpt $\Delta_t$, and failure signature $\mathrm{err}_t$. Unlike Reflexion's free-form verbal self-critiques \citep{shinn2023reflexion}, $\negmem$ entries are captured deterministically from real diffs and exit outputs and stay pinned at the top of subsequent prompts after $W_t$ returns byte-for-byte to $\tau_r$.
+
+\paragraph{Sliced ledger projection and thought stripping.}
+Each step appends a typed record $e_t = (t, \mathcal{L}, \theta, \kappa_t, z_t, a_t, o_t, \mathrm{ok}_t, \mathrm{ms}_t, \mathrm{usage}_t)$ to $\Lambda_t$, tagging loop $\mathcal{L}$ and model $\theta$. \kernel{} exposes a unified projection $\Phi_k(\Lambda_t; s, b)$ retaining full tool observations for the latest $k=3$ visible steps and compressing older observations into one-line stubs \citep{lindenbauer2025complexity}.\footnote{The $k=3$ default builds on our prior controlled study of context compaction and the Re-Read Tax (\href{https://doi.org/10.5281/zenodo.25288615}{\texttt{doi:10.5281/zenodo.25288615}}).} Two boundary pointers control cross-stage visibility without duplicating compaction code:
+(1) $(s=0, b=0)$ exposes the full upstream ledger (\handoff{});
+(2) $(s=h_t, b=0)$ performs an \emph{Epistemic View Reset} hiding all prior steps (\epist{}); and
+(3) $(s=0, b=h_t)$ performs \emph{Observation-Preserving Thought Stripping} (\hybrid{}), removing all free-form upstream thoughts $z_j$ and noisy search dumps for $j \le h_t$ while retaining up to three verbatim \texttt{read\_file} and \texttt{run\_cmd} observations during Stage~B's first $k=3$ warm-up turns.
+
+\subsection{Eight heterogeneous user-space loops}
+\label{sec:loops}
+
+All eight loops live in \texttt{loops.py} (332 LoC total, including shared helpers) with zero OS, Git, subprocess, or grading imports:
+\begin{itemize}
+  \item \textbf{Single-model baselines:} \react{} (14 LoC, monolithic \texttt{read\_write}); \planexec{} (29 LoC, 5-step \texttt{read\_only} planner storing $\mathcal{A}[\texttt{"plan"}]$ followed by \texttt{read\_write} executor); and \rollback{} (22 LoC, exposing the checkpoint table and prompting voluntary \texttt{rollback(cp\_id)} on failed tests).
+  \item \textbf{Executive rollback loops:} \cogrb{} (34 LoC) automatically calls \texttt{rollback(cp\_r)} and logs $\negmem$ after any nonzero post-edit \texttt{run\_cmd} (up to \texttt{max\_forced=2}). \guardrb{} (41 LoC, zero kernel changes) restricts forced rollback to \emph{semantic test failures} (ignoring blank commands, timeouts, and exit codes 126/127) when at least 4 steps remain (\texttt{min\_steps\_left=4}).
+  \item \textbf{Multi-model handoff loops (Hydrogen RO Stage~A $\to$ Claude Sonnet~5.5 RW Stage~B):} \handoff{} (35 LoC) hands off with full ledger visibility ($s=0, b=0$); \epist{} (46 LoC) emits a 4-field \texttt{epistemic\_packet} and resets Stage~A history ($s=h_t$); \hybrid{} (46 LoC) emits the same packet, strips Stage~A thoughts/grep clutter while keeping verbatim code/test evidence ($b=h_t$), and enforces a one-line flat-JSON action example in Stage~B's prompt.
+\end{itemize}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Benchmark and held-out verification.}
+We evaluate on 15 gold-patch-verified pure-Python issues from SWE-bench Verified \citep{jimenez2024swebench} (\texttt{tasks\_15}: 9 \texttt{django/django} 4.2/5.0, 6 \texttt{sympy/sympy} 1.10--1.12; stratified into 6 \texttt{<15 min}, 6 \texttt{15m--1h}, and 3 \texttt{1--4h}; Appendix~\ref{app:tasks}). Every task was verified locally on Python~3.12 (Apple Silicon macOS): held-out tests fail at \texttt{base\_commit} and pass under the gold patch. Grading extracts \texttt{git diff}, resets files touched by \texttt{test\_patch} back to \texttt{base\_commit}, applies \texttt{test\_patch}, and runs the official test runner.
+
+\paragraph{Evaluation matrix and protocol checks.}
+We run nine paired configurations across all 15 tasks ($9 \times 15 = 135$ controlled runs, 1,523 policy steps, $T_{\max}=15$, $k=3$): five single-model Gemini~4 Hydrogen loops, monolithic \react{} on Claude Sonnet~5.5, and three Hydrogen$\to$Sonnet~5.5 handoff loops (\handoff{}, \epist{}, and \hybrid{}). All calls invoke the stateless CLI (\texttt{agy -p --output-format json --disable-slash-commands}, effort \texttt{low}) from an empty directory. \kernel{} checks \texttt{num\_turns = 1} on every call; protocol violations across all 1,523 steps were strictly \textbf{0}. We report Pass@1 with 95\% percentile bootstrap CIs (10,000 resamples; \citealp{efron1994introduction}), exact two-sided McNemar tests \citep{mcnemar1947note}, and exact wall-clock attribution separating LLM inference, repo test runs (\texttt{run\_cmd}), and pure kernel syscalls.
+
+\subsection{Contract invariants, code reuse, and syscall microbenchmarks}
+\label{sec:micro}
+
+We audited \kernel{} deterministically on a live $\sim$6,000-file \texttt{django/django} worktree (Table~\ref{tab:micro} and Figure~\ref{fig:overhead}).
+
+\begin{table}[t]
+  \caption{Deterministic kernel syscall latency (30 iterations on \texttt{django/django}, $\sim$6,000 files) and software-factory code reuse across eight user-space loops. All nine kernel security, rollback, and cognitive-state contract tests pass.}
+  \label{tab:micro}
+  \centering
+  \setlength{\tabcolsep}{3pt}
+  \footnotesize
+  \begin{tabular}{lrrr@{\hspace{10pt}}lr}
+    \toprule
+    Kernel Syscall & Mean (ms) & p50 (ms) & p95 (ms) & Architecture Component & LoC \\
+    \midrule
+    \texttt{read\_file}  & 0.61 & 0.61 & 0.66 & Shared \kernel{} (\texttt{kernel.py}) & 375 \\
+    \texttt{search}      & 17.11 & 17.05 & 17.43 & ReAct / Vol.\ RB / Plan-Exec & 14 / 22 / 29 \\
+    \texttt{rollback}    & 185.72 & 183.59 & 204.40 & Naive / Guarded Cog-RB & 34 / 41 \\
+    \texttt{checkpoint}  & 479.74 & 477.12 & 490.02 & Raw / Epistemic / Hybrid HO & 35 / 46 / 46 \\
+    \texttt{edit\_file}* & 487.60 & 483.97 & 503.77 & Shared Factory (\texttt{kernel+loops}) & \textbf{707} ($-$78.4\%) \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2pt}
+  \par\raggedright\scriptsize *\texttt{edit\_file} includes automatic pre-edit \texttt{checkpoint()} time; 8 standalone harnesses total 3,267 LoC (\texttt{loops.py} is 332 LoC with shared helpers).
+\end{table}
+
+\paragraph{Nine contracts verified and 78.4\% LoC reduction.}
+All nine assertions pass: path-traversal probes return \texttt{PERMISSION\_DENIED}; mutations fail under \texttt{read\_only}; atomic rollback restores bytes and removes untracked files leaving an empty diff; cross-loop artifacts survive capability transitions; $\negmem$ persists across rollbacks; epistemic reset isolates Stage~B from Stage~A thoughts; hybrid thought-stripping removes upstream thoughts and grep noise while retaining verbatim \texttt{read\_file} snippets; and the error-typed rollback guard rejects blank/exit-127 slips while triggering on real test failures. Sharing one 375-LoC kernel across eight loops (332 LoC in \texttt{loops.py}) totals \textbf{707 LoC}, versus 3,267 LoC for eight standalone harnesses (\textbf{78.4\% code reduction}).
+
+\paragraph{Sub-second syscall latency.}
+Non-mutating syscalls take milliseconds (\texttt{read\_file}: 0.61 ms median; \texttt{search}: 17.05 ms). Atomic \texttt{rollback} finishes in 183.59 ms median (204.40 ms p95). Full-tree \texttt{checkpoint} averages 479.74 ms (477.12 ms median) scanning Django's $\sim$6,000 files, mirrored by \texttt{edit\_file} (487.60 ms mean) due to automatic pre-edit snapshots, remaining an order of magnitude below one LLM step (3--6 s).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig_kernel_overhead.pdf}
+  \caption{(a) Kernel syscall latency across 30 iterations on \texttt{django/django} ($\sim$6,000 files): reads take 0.61 ms median, searches 17.1 ms, atomic rollback 183.6 ms, and full-tree checkpoint 477.1 ms. (b) Software-factory code reuse across eight loops: one shared 375-LoC \kernel{} cuts total implementation size by 78.4\% (707 vs.\ 3,267 LoC).}
+  \label{fig:overhead}
+\end{figure}
+
+\subsection{Nine mounted configurations across one kernel}
+\label{sec:main_results}
+
+Table~\ref{tab:factory} and Figure~\ref{fig:loops} report all 135 live runs on \texttt{tasks\_15}. Across 1,523 steps and 373 atomic checkpoints, pure kernel syscalls averaged \textbf{1.14--2.18 s per task} (\textbf{2.6--5.8\%} of wall-clock time), while LLM inference accounted for 86--92\%. Centralized path validation intercepted \textbf{48 malformed or out-of-root path arguments} across the 135 episodes with zero crashes and zero \texttt{read\_only} write leaks. Mounting Claude Sonnet~5.5 on the 14-LoC \react{} loop required zero kernel edits, completing 34.6\% faster in LLM time (28.6 vs.\ 43.7 s) and in 21.8\% fewer steps (9.7 vs.\ 12.4) than Hydrogen while Hydrogen solved one additional medium SymPy issue (\texttt{sympy-23413}, 73.3\% vs.\ 66.7\%, McNemar $p=1.0$).
+
+\begin{table}[t]
+  \caption{End-to-end benchmark across eight user-space loops and two model families mounted on one shared \kernel{} (unified $n=15$ SWE-bench Verified tasks, $9 \times 15 = 135$ runs, $T_{\max}=15$, $k=3$). \emph{Kern.} isolates pure kernel syscalls excluding repo test runs (\emph{Tests}). Best value per model group in bold.}
+  \label{tab:factory}
+  \centering
+  \setlength{\tabcolsep}{1.5pt}
+  \scriptsize
+  \begin{tabular}{llrrrrrrrr}
+    \toprule
+    Loop Config & Model(s) & Pass@1 (\%) $\uparrow$ & 95\% CI & Pay.\ (k) $\downarrow$ & LLM (s) $\downarrow$ & Kern.\ (s/\%) & Tests (s) & Stp (H/S) & RB/Err \\
+    \midrule
+    \react{}    & Hydrogen   & \textbf{73.3} (11/15) & [53, 93] & 17.5 & \textbf{43.7} & \textbf{1.28} (\textbf{2.6\%}) & 3.5 & 12.4 (12.4/0) & 0 / 0 \\
+    \planexec{} & Hydrogen   & 66.7 (10/15) & [40, 87] & 19.9 & 47.7 & 1.64 (3.2\%) & \textbf{2.2} & 12.5 (12.5/0) & 0 / 0 \\
+    \rollback{} & Hydrogen   & \textbf{73.3} (11/15) & [47, 93] & 20.8 & 46.1 & 1.54 (2.9\%) & 4.9 & 11.5 (11.5/0) & 1 / 0 \\
+    \cogrb{}    & Hyd.\ ($\negmem$) & 66.7 (10/15) & [40, 87] & 18.6 & 48.3 & 1.61 (3.0\%) & 3.5 & 11.5 (11.5/0) & 8 / 0 \\
+    \guardrb{}  & Hyd.\ ($\negmem$) & \textbf{73.3} (11/15) & [47, 93] & \textbf{17.3} & 49.6 & 1.61 (3.0\%) & 3.5 & \textbf{10.4} (10.4/0) & 4 / 0 \\
+    \midrule
+    \react{}    & Sonnet 5.5 & \textbf{66.7} (10/15) & [40, 87] & \textbf{15.0} & \textbf{28.6} & 1.87 (5.8\%) & \textbf{2.0} & \textbf{9.7} (0/9.7) & 0 / \textbf{0} \\
+    \handoff{}  & H $\to$ S  & \textbf{66.7} (10/15) & [40, 87] & 19.7 & 36.2 & \textbf{1.14} (\textbf{2.8\%}) & 3.4 & 11.4 (4.3/7.1) & 0 / 9 \\
+    \epist{}    & H $\to$ S  & 53.3 (8/15)  & [27, 80] & 16.8 & 39.2 & 1.70 (3.9\%) & 2.8 & 11.9 (4.5/7.4) & 0 / 6 \\
+    \hybrid{}   & H $\to$ S  & \textbf{66.7} (10/15) & [40, 87] & 16.9 & 35.3 & 2.18 (5.3\%) & 3.4 & 10.1 (4.0/\textbf{6.1}) & 0 / \textbf{0} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig_loops_latency.pdf}
+  \caption{(a) SWE-bench Verified Pass@1 across all nine mounted configurations on one shared \kernel{} (unified $n=15$, 95\% bootstrap CIs). (b) Wall-clock breakdown into LLM inference, repo test runs (\texttt{run\_cmd}), and pure kernel syscalls (2.6--5.8\% across every configuration).}
+  \label{fig:loops}
+\end{figure}
+
+\subsection{Cognitive diagnostics and closing the loop in user space}
+\label{sec:cognitive}
+
+Mounting iterative cognitive-control policies onto the same kernel lets us diagnose two behavioral taxes and verify their user-space fixes directly (Figure~\ref{fig:cognitive} and Table~\ref{tab:handoff14}).
+
+\paragraph{Sunk-Cost Edit Bias, the Reset Tax, and Guarded Rollback.}
+Across all seven non-forced configurations, 46 post-edit \texttt{run\_cmd} test failures occurred (45 followed by a remaining step), and models patched in place after \textbf{44 of 45 failures (97.8\%)}. Even in \rollback{}, where \texttt{rollback(cp\_id)} was explicitly prompted after failures, Hydrogen reverted voluntarily only \textbf{1 of 4 times (25\%)}, rescuing \texttt{sympy-23413}.
+
+Moving rollback authority into \kernel{} (\cogrb{}, 34 LoC) broke this bias completely (\textbf{8/8 forced rollbacks} with $\negmem$, cutting payload 10.3\% below \rollback{}) and rescued 4/6 intervened tasks (including a double-revert rescue on \texttt{sympy-23413} and a 9-step rescue on \texttt{django-15851}). Yet unconditional reverts imposed a \emph{Reset Tax} (66.7\% vs.\ 73.3\% Pass@1): two triggers were false-positive reverts on blank \texttt{run\_cmd} calls (\texttt{django-15814}, \texttt{django-15863}), and a Step-9 revert on \texttt{sympy-22456} wiped a partial edit, leading to an empty diff at Step~15.
+
+Closing the loop in \guardrb{} (41 LoC, zero kernel edits) eliminated the Reset Tax (Figure~\ref{fig:cognitive}(b)):
+\begin{itemize}
+  \item \textbf{Full Pass@1 recovery with lowest cost among all Hydrogen loops:} \guardrb{} restored \textbf{73.3\% Pass@1 (11/15)}, achieved the \textbf{fewest mean steps (10.4 vs.\ 12.4 in \react{}, $-$16.1\%)} and \textbf{lowest mean payload (17.3k vs.\ 17.5k \react{} and 20.8k \rollback{}, $-$16.8\%)} of all five Hydrogen loops, with 0 parse errors.
+  \item \textbf{100\% rescue rate on intervened tasks (3/3) and zero false positives:} Error-typing prevented blank-command reverts on \texttt{django-15814} and \texttt{django-15863} (0 rollbacks, solved in 6 steps on \texttt{django-15863}), while budget-gating suppressed a late-step wipe at Step~13 on \texttt{django-15732}. All four triggered semantic rollbacks cleanly rescued their tasks: \texttt{django-15851} (1 revert, 9 steps), \texttt{sympy-22456} (1 revert at Step~10, rewrote clean fix at Step~12, passed at Step~13, recovering the exact failure of \cogrb{}), and \texttt{sympy-23413} (2 reverts + $\negmem$, passed at Step~15).
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig_cognitive_brain.pdf}
+  \caption{(a) Unified $n=15$ cross-model handoff evolution: \epist{} cuts Sonnet payload but loses accuracy (53\%), whereas \hybrid{} restores full 67\% Pass@1 parity with monolithic Sonnet and \handoff{} at the fewest frontier steps (6.1S), lower payload (13.0k), and 0 parse errors. (b) Sunk-cost rollback control ($n=15$): \guardrb{} cuts blind reverts in half (4 vs.\ 8) and recovers 73\% Pass@1 at the fewest Hydrogen steps (10.4).}
+  \label{fig:cognitive}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Unified $n=15$ cross-model handoff comparison. \emph{1st-Ed} counts tasks where Sonnet~5.5 called \texttt{edit\_file} on its very first turn; \emph{0-Ex} counts episodes with zero Sonnet \texttt{read\_file}/\texttt{search} calls. \hybrid{} closes the Epistemic Compression Tax while minimizing frontier steps, Sonnet exploration, and parse errors.}
+  \label{tab:handoff14}
+  \centering
+  \setlength{\tabcolsep}{2.2pt}
+  \scriptsize
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    Config ($n=15$) & Pass@1 (\%) & Tot.\ (k) & Sonnet (k) & S-Stp & LLM (s) & S-Expl & 1st-Ed / 0-Ex & Err \\
+    \midrule
+    \react{} (Sonnet 5.5)   & \textbf{66.7} (10/15) & \textbf{15.0} & 15.0 & 9.73 & \textbf{28.6} & 5.80 & 0/15 \,/\, 0/15 & \textbf{0} \\
+    \handoff{} ($s=0, b=0$) & \textbf{66.7} (10/15) & 19.7 & 14.6 & 7.07 & 36.2 & 2.47 & 7/15 \,/\, 5/15 & 9 \\
+    \epist{} ($s=h_t$)      & 53.3 (8/15)           & 16.8 & \textbf{11.6} & 7.40 & 39.2 & 2.73 & 0/15 \,/\, 0/15 & 6 \\
+    \hybrid{} ($b=h_t$)     & \textbf{66.7} (10/15) & 16.9 & 13.0 & \textbf{6.13} & 35.3 & \textbf{1.67} & \textbf{13/15} \,/\, \textbf{9/15} & \textbf{0} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{The Epistemic Compression Tax and Hybrid Observation-Preserving Handoff.}
+Table~\ref{tab:handoff14} and Figure~\ref{fig:cognitive}(a) compare all four Sonnet configurations across all 15 tasks. Passing the raw ledger (\handoff{}) matched monolithic Sonnet at \textbf{66.7\% Pass@1} (10/15, solving \texttt{sympy-23413} in 6 Sonnet steps where monolithic Sonnet failed) and enabled 7/15 immediate first-turn edits, but carried 19.7k total tokens (14.6k Sonnet) and suffered 9 parse errors. Resetting Stage~A's ledger in \epist{} slashed Sonnet payload to 11.6k ($-$20.7\% vs.\ \handoff{}, $-$22.7\% vs.\ monolithic Sonnet), yet imposed an \emph{Epistemic Compression Tax}: immediate first-turn edits collapsed from 7/15 to \textbf{0/15}, Pass@1 dropped 13.3 points to \textbf{53.3\%} (8/15; McNemar $p=0.50$), and 6 parse errors persisted because Sonnet emitted nested \texttt{\{"type": "edit\_file", ...\}} dicts under stage transitions. On \texttt{sympy-22714}, hiding Hydrogen's \texttt{evaluate(False)} reproducer traceback led Sonnet to patch \texttt{im(a).doit()} instead of \texttt{im(a).is\_zero is False}, failing held-out \texttt{test\_issue\_22684}.
+
+Closing the loop in \hybrid{} (46 LoC, stripping Stage~A thoughts/grep clutter while retaining up to three verbatim \texttt{read\_file}/\texttt{run\_cmd} observations during Stage~B warm-up plus a one-line flat-JSON reminder) reversed every symptom of the tax:
+\begin{itemize}
+  \item \textbf{Zero Epistemic Compression Tax:} \hybrid{} restored \textbf{66.7\% Pass@1 (10/15)}, matching both monolithic Sonnet and \handoff{} task-for-task against \handoff{} (McNemar \texttt{a\_only=0}, \texttt{b\_only=0}, $p=1.0$) and recovering both \texttt{sympy-22714} (7 steps) and \texttt{sympy-23413} (11 total steps, 6 Sonnet steps with immediate Step-6 \texttt{edit\_file}).
+  \item \textbf{86.7\% immediate first-turn edits and 37.0\% frontier step offload:} Presenting clean code and traceback evidence without Hydrogen's verbose reasoning lifted immediate first-turn edits to \textbf{13/15} (60.0\% of episodes needed zero Sonnet reads/searches), cutting Sonnet steps to \textbf{6.13} ($-$37.0\% vs.\ monolithic Sonnet, $-$13.3\% vs.\ \handoff{}) and LLM time to 35.3 s (fastest of all handoff loops).
+  \item \textbf{Lower tokens and zero parse errors:} \hybrid{} cut total payload by \textbf{14.3\%} (16.9k vs.\ 19.7k) and Sonnet payload by \textbf{10.8\%} vs.\ \handoff{} (13.0k vs.\ 14.6k; $-$13.1\% vs.\ monolithic Sonnet), and dropped cross-model parse errors from \textbf{9 to 0}.
+\end{itemize}
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Operating-system microkernels and agent operating systems.}
+Classic OS architectures showed that minimizing kernel surface and decoupling mechanism from policy improves reliability and extensibility: L4 \citep{liedtke1995microkernel} minimized IPC and address-space primitives, and Exokernel \citep{engler1995exokernel} separated secure hardware multiplexing from user-level library OSes. In LLM systems, AIOS \citep{mei2024aios} applied OS scheduling to concurrent LLM requests, context switching, and tool access across multi-agent SDKs. Whereas AIOS schedules runtime LLM queries across agents, \kernel{} standardizes the \emph{repository execution and cognitive-state kernel} of coding software factories: atomic Git-tree transactions, capability-scoped file safety, rollback-invariant negative memory $\negmem$, and sliced cross-loop ledger projection.
+
+\paragraph{Coding harnesses, memory loops, and multi-agent factories.}
+Single-loop harnesses such as SWE-agent \citep{yang2024sweagent} and OpenHands \citep{wang2025openhands} showed how agent--computer interfaces and container sandboxes govern SWE-bench \citep{jimenez2024swebench} solve rates, while Agentless \citep{xia2024agentless} demonstrated that fixed localize--repair--validate stages can rival autonomous ReAct loops \citep{yao2023react}. Reflexion \citep{shinn2023reflexion} introduced episodic verbal self-reflection across trial resets; \cogrb{} and \guardrb{} adapt that idea to repository microkernels by pairing deterministic Git-tree rollbacks with factual, diff-grounded $\negmem$ constraints owned by the kernel. Multi-agent software frameworks including AutoGen \citep{wu2024autogen}, MetaGPT \citep{hong2024metagpt}, and ChatDev \citep{qian2024chatdev} coordinate specialized roles through message-passing graphs, and \citet{lindenbauer2025complexity} studied observation masking inside coding harnesses. Unlike role-centric frameworks that couple orchestration to ad-hoc file wrappers, \kernel{} places one audited 375-LoC kernel beneath arbitrary single- and multi-model loops, enabling controlled behavioral iteration on identical safety and grading guarantees.
+
+\section{Limitations and conclusion}
+\label{sec:conclusion}
+
+\paragraph{Limitations.}
+Four boundaries frame our results. First, our controlled benchmark covers $n=15$ pure-Python issues from two repositories (\texttt{django}, \texttt{sympy}) at $T_{\max}=15$ and reasoning effort \texttt{low}; Pass@1 95\% CIs span roughly $\pm 20$ points and exact McNemar tests are underpowered ($p \in [0.50, 1.0]$), so accuracy should be read jointly with trajectory mechanics (warm-start edits, parse errors, step counts, payload) and systems metrics (LoC, syscall latency). Second, \texttt{checkpoint} calls \texttt{git add -A} ($\sim$480 ms on $\sim$6,000-file Django); scaling to 100,000-file monorepos warrants copy-on-write filesystem snapshots (APFS clones or OverlayFS) behind the identical ABI. Third, loops run sequentially per task rather than editing a shared branch concurrently, which would require kernel-level lock or merge arbitration. Fourth, validating \guardrb{} and \hybrid{} on 100+ multi-language repositories at higher step budgets remains future work.
+
+\paragraph{Conclusion.}
+Software factories running diverse coding loops do not need duplicated harness infrastructures. Separating a 375-LoC microkernel (\kernel{}) from 14--46 LoC user-space policies cuts factory code by 78.4\%, passes nine safety and state contracts, intercepts 48 invalid paths across 135 runs with zero protocol violations, and adds only 2.6--5.8\% kernel latency. Standardizing execution and cognitive state in one kernel also closes both behavioral taxes in user space: \guardrb{} (41 LoC) resolves the \emph{Reset Tax} (73.3\% Pass@1 at the fewest Hydrogen steps and lowest payload), while \hybrid{} (46 LoC) resolves the \emph{Epistemic Compression Tax} (66.7\% Pass@1, 86.7\% immediate first-turn edits, 37.0\% frontier step offload, and 0 parse errors).
+
+\begin{ack}
+This work was conducted independently without external funding. The author thanks the maintainers of SWE-bench, Django, and SymPy for open-source benchmarks and test suites.
+\end{ack}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\appendix
+
+\section{Benchmark tasks and kernel contract details}
+\label{app:details}
+
+\subsection{Gold-verified 15-task benchmark}
+\label{app:tasks}
+
+Table~\ref{tab:tasks} lists all 15 locally gold-verified SWE-bench Verified tasks used across all nine \kernel{} configurations ($9 \times 15 = 135$ paired runs).
+
+\begin{table}[h]
+  \caption{All 15 gold-patch-verified pure-Python SWE-bench Verified issues evaluated across all nine \kernel{} configurations ($9 \times 15 = 135$ controlled runs).}
+  \label{tab:tasks}
+  \centering
+  \footnotesize
+  \begin{tabular}{llll}
+    \toprule
+    Instance ID & Repository & Version & SWE-bench Difficulty \\
+    \midrule
+    \texttt{django\_\_django-15731} & \texttt{django/django} & 4.2 & 15 min -- 1 hour \\
+    \texttt{django\_\_django-15732} & \texttt{django/django} & 4.2 & 15 min -- 1 hour \\
+    \texttt{django\_\_django-15741} & \texttt{django/django} & 4.2 & $<$15 min fix \\
+    \texttt{django\_\_django-15814} & \texttt{django/django} & 4.2 & 15 min -- 1 hour \\
+    \texttt{django\_\_django-15851} & \texttt{django/django} & 4.2 & $<$15 min fix \\
+    \texttt{django\_\_django-15863} & \texttt{django/django} & 4.2 & $<$15 min fix \\
+    \texttt{django\_\_django-15957} & \texttt{django/django} & 4.2 & 1 -- 4 hours \\
+    \texttt{django\_\_django-16263} & \texttt{django/django} & 4.2 & 1 -- 4 hours \\
+    \texttt{django\_\_django-16560} & \texttt{django/django} & 5.0 & 1 -- 4 hours \\
+    \texttt{sympy\_\_sympy-22456}   & \texttt{sympy/sympy}   & 1.10 & 15 min -- 1 hour \\
+    \texttt{sympy\_\_sympy-22714}   & \texttt{sympy/sympy}   & 1.10 & $<$15 min fix \\
+    \texttt{sympy\_\_sympy-22914}   & \texttt{sympy/sympy}   & 1.10 & 15 min -- 1 hour \\
+    \texttt{sympy\_\_sympy-23413}   & \texttt{sympy/sympy}   & 1.11 & 15 min -- 1 hour \\
+    \texttt{sympy\_\_sympy-23534}   & \texttt{sympy/sympy}   & 1.11 & $<$15 min fix \\
+    \texttt{sympy\_\_sympy-24539}   & \texttt{sympy/sympy}   & 1.12 & $<$15 min fix \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Kernel syscall ABI and cognitive primitives}
+\label{app:abi}
+
+Every mounted loop interacts with the isolated worktree and shared cognitive state exclusively through six execution syscalls and two cognitive-state primitives:
+\begin{itemize}
+  \item \texttt{search(query, path?)}: fixed-string \texttt{git grep -n -I -F}, path-jailed, capped at 70 lines (head 3,500 + tail 2,500 characters).
+  \item \texttt{read\_file(path, start\_line, end\_line)}: path-jailed numbered lines, max 250 lines/call (head 6,000 + tail 4,000 characters).
+  \item \texttt{edit\_file(path, old\_text, new\_text)}: requires $\kappa = \texttt{read\_write}$; enforces unique match, auto-creates pre-edit Git tree checkpoint \texttt{cp\_r}, and writes in place.
+  \item \texttt{run\_cmd(command)}: executes inside worktree with scoped \texttt{PYTHONPATH} and 45 s timeout, truncated to head 2,500 + tail 4,500 characters.
+  \item \texttt{checkpoint(label)}: snapshots tracked and untracked worktree state into a content-addressed Git tree OID via a temporary index file.
+  \item \texttt{rollback(checkpoint\_id)}: requires $\kappa = \texttt{read\_write}$; atomically restores the worktree via \texttt{git read-tree --reset -u}, \texttt{git clean -fd}, and \texttt{git reset HEAD}.
+  \item \texttt{record\_dead\_end(cp\_id, diff, err)}: appends a falsified patch record to $\negmem$ outside $W_t$ so negative constraints persist across rollbacks.
+  \item \texttt{project\_history(start\_idx, strip\_thoughts\_before)}: projects $\Phi_k(\Lambda_t; s, b)$ with full observations on the last $k=3$ visible steps and one-line stubs on older entries; supports full handoff ($s=0, b=0$), epistemic reset ($s=h_t$), and hybrid thought-stripping ($b=h_t$) that removes upstream reasoning while preserving up to three verbatim code/test observations during Stage~B warm-up.
+\end{itemize}
+
+\end{document}

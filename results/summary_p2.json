@@ -1,0 +1,834 @@
+{
+  "configs": {
+    "react_hydrogen": {
+      "n": 15,
+      "resolved": 11,
+      "pass_pct": 73.33,
+      "pass_ci": [
+        53.3,
+        93.3
+      ],
+      "payload_tok": 17528.7,
+      "payload_ci": [
+        13652.3,
+        21186.8
+      ],
+      "llm_s": 43.66,
+      "pure_kernel_s": 1.282,
+      "test_cmd_s": 3.49,
+      "total_wall_s": 48.43,
+      "pure_kernel_pct": 2.65,
+      "steps": 12.4,
+      "hydrogen_steps_avg": 12.4,
+      "sonnet_steps_avg": 0.0,
+      "sonnet_payload_tok_avg": 0.0,
+      "checkpoints_total": 35,
+      "rollbacks_total": 0,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 13,
+      "violations": 0,
+      "parse_errors": 0,
+      "sunk_cost": {
+        "post_edit_test_fails": 11,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 11,
+        "sunk_cost_bias_pct": 100.0
+      }
+    },
+    "plan_exec_hydrogen": {
+      "n": 15,
+      "resolved": 10,
+      "pass_pct": 66.67,
+      "pass_ci": [
+        40.0,
+        86.7
+      ],
+      "payload_tok": 19948.7,
+      "payload_ci": [
+        15842.0,
+        25019.3
+      ],
+      "llm_s": 47.73,
+      "pure_kernel_s": 1.642,
+      "test_cmd_s": 2.24,
+      "total_wall_s": 51.62,
+      "pure_kernel_pct": 3.18,
+      "steps": 12.53,
+      "hydrogen_steps_avg": 12.53,
+      "sonnet_steps_avg": 0.0,
+      "sonnet_payload_tok_avg": 0.0,
+      "checkpoints_total": 44,
+      "rollbacks_total": 0,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 10,
+      "violations": 0,
+      "parse_errors": 0,
+      "sunk_cost": {
+        "post_edit_test_fails": 6,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 5,
+        "sunk_cost_bias_pct": 100.0
+      }
+    },
+    "rollback_hydrogen": {
+      "n": 15,
+      "resolved": 11,
+      "pass_pct": 73.33,
+      "pass_ci": [
+        46.7,
+        93.3
+      ],
+      "payload_tok": 20762.2,
+      "payload_ci": [
+        15235.2,
+        26537.3
+      ],
+      "llm_s": 46.11,
+      "pure_kernel_s": 1.54,
+      "test_cmd_s": 4.9,
+      "total_wall_s": 52.55,
+      "pure_kernel_pct": 2.93,
+      "steps": 11.47,
+      "hydrogen_steps_avg": 11.47,
+      "sonnet_steps_avg": 0.0,
+      "sonnet_payload_tok_avg": 0.0,
+      "checkpoints_total": 39,
+      "rollbacks_total": 1,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 4,
+      "violations": 0,
+      "parse_errors": 0,
+      "sunk_cost": {
+        "post_edit_test_fails": 4,
+        "voluntary_rollbacks_after_fail": 1,
+        "in_place_after_fail": 3,
+        "sunk_cost_bias_pct": 75.0
+      }
+    },
+    "cognitive_rollback": {
+      "n": 15,
+      "resolved": 10,
+      "pass_pct": 66.67,
+      "pass_ci": [
+        40.0,
+        86.7
+      ],
+      "payload_tok": 18618.6,
+      "payload_ci": [
+        13436.3,
+        24205.0
+      ],
+      "llm_s": 48.26,
+      "pure_kernel_s": 1.61,
+      "test_cmd_s": 3.46,
+      "total_wall_s": 53.32,
+      "pure_kernel_pct": 3.02,
+      "steps": 11.53,
+      "hydrogen_steps_avg": 11.53,
+      "sonnet_steps_avg": 0.0,
+      "sonnet_payload_tok_avg": 0.0,
+      "checkpoints_total": 42,
+      "rollbacks_total": 8,
+      "forced_rollbacks": 8,
+      "negative_memory_entries": 8,
+      "capability_denials": 0,
+      "path_escape_denials": 2,
+      "violations": 0,
+      "parse_errors": 0,
+      "sunk_cost": {
+        "post_edit_test_fails": 8,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 7,
+        "sunk_cost_bias_pct": 100.0
+      }
+    },
+    "guarded_cognitive_rollback": {
+      "n": 15,
+      "resolved": 11,
+      "pass_pct": 73.33,
+      "pass_ci": [
+        46.7,
+        93.3
+      ],
+      "payload_tok": 17267.4,
+      "payload_ci": [
+        11724.9,
+        23027.7
+      ],
+      "llm_s": 49.56,
+      "pure_kernel_s": 1.615,
+      "test_cmd_s": 3.51,
+      "total_wall_s": 54.68,
+      "pure_kernel_pct": 2.95,
+      "steps": 10.4,
+      "hydrogen_steps_avg": 10.4,
+      "sonnet_steps_avg": 0.0,
+      "sonnet_payload_tok_avg": 0.0,
+      "checkpoints_total": 42,
+      "rollbacks_total": 4,
+      "forced_rollbacks": 4,
+      "negative_memory_entries": 4,
+      "capability_denials": 0,
+      "path_escape_denials": 3,
+      "violations": 0,
+      "parse_errors": 0,
+      "sunk_cost": {
+        "post_edit_test_fails": 7,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 7,
+        "sunk_cost_bias_pct": 100.0
+      }
+    },
+    "react_sonnet": {
+      "n": 15,
+      "resolved": 10,
+      "pass_pct": 66.67,
+      "pass_ci": [
+        40.0,
+        86.7
+      ],
+      "payload_tok": 14990.4,
+      "payload_ci": [
+        9054.5,
+        21755.3
+      ],
+      "llm_s": 28.61,
+      "pure_kernel_s": 1.869,
+      "test_cmd_s": 2.01,
+      "total_wall_s": 32.48,
+      "pure_kernel_pct": 5.75,
+      "steps": 9.73,
+      "hydrogen_steps_avg": 0.0,
+      "sonnet_steps_avg": 9.73,
+      "sonnet_payload_tok_avg": 14990.4,
+      "checkpoints_total": 44,
+      "rollbacks_total": 0,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 5,
+      "violations": 0,
+      "parse_errors": 0,
+      "sunk_cost": {
+        "post_edit_test_fails": 1,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 1,
+        "sunk_cost_bias_pct": 100.0
+      }
+    },
+    "factory_handoff": {
+      "n": 15,
+      "resolved": 10,
+      "pass_pct": 66.67,
+      "pass_ci": [
+        40.0,
+        86.7
+      ],
+      "payload_tok": 19676.2,
+      "payload_ci": [
+        15132.2,
+        24309.0
+      ],
+      "llm_s": 36.24,
+      "pure_kernel_s": 1.135,
+      "test_cmd_s": 3.37,
+      "total_wall_s": 40.75,
+      "pure_kernel_pct": 2.79,
+      "steps": 11.4,
+      "hydrogen_steps_avg": 4.33,
+      "sonnet_steps_avg": 7.07,
+      "sonnet_payload_tok_avg": 14614.9,
+      "checkpoints_total": 34,
+      "rollbacks_total": 0,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 9,
+      "violations": 0,
+      "parse_errors": 9,
+      "sunk_cost": {
+        "post_edit_test_fails": 11,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 11,
+        "sunk_cost_bias_pct": 100.0
+      }
+    },
+    "epistemic_handoff": {
+      "n": 15,
+      "resolved": 8,
+      "pass_pct": 53.33,
+      "pass_ci": [
+        26.7,
+        80.0
+      ],
+      "payload_tok": 16792.6,
+      "payload_ci": [
+        13259.5,
+        20618.8
+      ],
+      "llm_s": 39.22,
+      "pure_kernel_s": 1.704,
+      "test_cmd_s": 2.84,
+      "total_wall_s": 43.76,
+      "pure_kernel_pct": 3.89,
+      "steps": 11.93,
+      "hydrogen_steps_avg": 4.53,
+      "sonnet_steps_avg": 7.4,
+      "sonnet_payload_tok_avg": 11591.0,
+      "checkpoints_total": 45,
+      "rollbacks_total": 0,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 2,
+      "violations": 0,
+      "parse_errors": 6,
+      "sunk_cost": {
+        "post_edit_test_fails": 6,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 6,
+        "sunk_cost_bias_pct": 100.0
+      }
+    },
+    "hybrid_handoff": {
+      "n": 15,
+      "resolved": 10,
+      "pass_pct": 66.67,
+      "pass_ci": [
+        40.0,
+        86.7
+      ],
+      "payload_tok": 16871.6,
+      "payload_ci": [
+        12381.8,
+        21561.9
+      ],
+      "llm_s": 35.29,
+      "pure_kernel_s": 2.177,
+      "test_cmd_s": 3.42,
+      "total_wall_s": 40.89,
+      "pure_kernel_pct": 5.32,
+      "steps": 10.13,
+      "hydrogen_steps_avg": 4.0,
+      "sonnet_steps_avg": 6.13,
+      "sonnet_payload_tok_avg": 13034.2,
+      "checkpoints_total": 48,
+      "rollbacks_total": 0,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 0,
+      "violations": 0,
+      "parse_errors": 0,
+      "sunk_cost": {
+        "post_edit_test_fails": 7,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 7,
+        "sunk_cost_bias_pct": 100.0
+      }
+    }
+  },
+  "matched_handoff": {
+    "react_sonnet": {
+      "n": 15,
+      "resolved": 10,
+      "pass_pct": 66.67,
+      "pass_ci": [
+        40.0,
+        86.7
+      ],
+      "payload_tok": 14990.4,
+      "payload_ci": [
+        9054.5,
+        21755.3
+      ],
+      "llm_s": 28.61,
+      "pure_kernel_s": 1.869,
+      "test_cmd_s": 2.01,
+      "total_wall_s": 32.48,
+      "pure_kernel_pct": 5.75,
+      "steps": 9.73,
+      "hydrogen_steps_avg": 0.0,
+      "sonnet_steps_avg": 9.73,
+      "sonnet_payload_tok_avg": 14990.4,
+      "checkpoints_total": 44,
+      "rollbacks_total": 0,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 5,
+      "violations": 0,
+      "parse_errors": 0,
+      "sunk_cost": {
+        "post_edit_test_fails": 1,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 1,
+        "sunk_cost_bias_pct": 100.0
+      },
+      "sonnet_expl_avg": 5.8,
+      "zero_expl_tasks": 0,
+      "immediate_edit_tasks": 0
+    },
+    "factory_handoff": {
+      "n": 15,
+      "resolved": 10,
+      "pass_pct": 66.67,
+      "pass_ci": [
+        40.0,
+        86.7
+      ],
+      "payload_tok": 19676.2,
+      "payload_ci": [
+        15132.2,
+        24309.0
+      ],
+      "llm_s": 36.24,
+      "pure_kernel_s": 1.135,
+      "test_cmd_s": 3.37,
+      "total_wall_s": 40.75,
+      "pure_kernel_pct": 2.79,
+      "steps": 11.4,
+      "hydrogen_steps_avg": 4.33,
+      "sonnet_steps_avg": 7.07,
+      "sonnet_payload_tok_avg": 14614.9,
+      "checkpoints_total": 34,
+      "rollbacks_total": 0,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 9,
+      "violations": 0,
+      "parse_errors": 9,
+      "sunk_cost": {
+        "post_edit_test_fails": 11,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 11,
+        "sunk_cost_bias_pct": 100.0
+      },
+      "sonnet_expl_avg": 2.47,
+      "zero_expl_tasks": 5,
+      "immediate_edit_tasks": 7
+    },
+    "epistemic_handoff": {
+      "n": 15,
+      "resolved": 8,
+      "pass_pct": 53.33,
+      "pass_ci": [
+        26.7,
+        80.0
+      ],
+      "payload_tok": 16792.6,
+      "payload_ci": [
+        13259.5,
+        20618.8
+      ],
+      "llm_s": 39.22,
+      "pure_kernel_s": 1.704,
+      "test_cmd_s": 2.84,
+      "total_wall_s": 43.76,
+      "pure_kernel_pct": 3.89,
+      "steps": 11.93,
+      "hydrogen_steps_avg": 4.53,
+      "sonnet_steps_avg": 7.4,
+      "sonnet_payload_tok_avg": 11591.0,
+      "checkpoints_total": 45,
+      "rollbacks_total": 0,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 2,
+      "violations": 0,
+      "parse_errors": 6,
+      "sunk_cost": {
+        "post_edit_test_fails": 6,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 6,
+        "sunk_cost_bias_pct": 100.0
+      },
+      "sonnet_expl_avg": 2.73,
+      "zero_expl_tasks": 0,
+      "immediate_edit_tasks": 0
+    },
+    "hybrid_handoff": {
+      "n": 15,
+      "resolved": 10,
+      "pass_pct": 66.67,
+      "pass_ci": [
+        40.0,
+        86.7
+      ],
+      "payload_tok": 16871.6,
+      "payload_ci": [
+        12381.8,
+        21561.9
+      ],
+      "llm_s": 35.29,
+      "pure_kernel_s": 2.177,
+      "test_cmd_s": 3.42,
+      "total_wall_s": 40.89,
+      "pure_kernel_pct": 5.32,
+      "steps": 10.13,
+      "hydrogen_steps_avg": 4.0,
+      "sonnet_steps_avg": 6.13,
+      "sonnet_payload_tok_avg": 13034.2,
+      "checkpoints_total": 48,
+      "rollbacks_total": 0,
+      "forced_rollbacks": 0,
+      "negative_memory_entries": 0,
+      "capability_denials": 0,
+      "path_escape_denials": 0,
+      "violations": 0,
+      "parse_errors": 0,
+      "sunk_cost": {
+        "post_edit_test_fails": 7,
+        "voluntary_rollbacks_after_fail": 0,
+        "in_place_after_fail": 7,
+        "sunk_cost_bias_pct": 100.0
+      },
+      "sonnet_expl_avg": 1.67,
+      "zero_expl_tasks": 9,
+      "immediate_edit_tasks": 13
+    }
+  },
+  "mcnemar": {
+    "react_hydrogen_vs_rollback_hydrogen": {
+      "a_only": 0,
+      "b_only": 0,
+      "p": 1.0
+    },
+    "react_hydrogen_vs_cognitive_rollback": {
+      "a_only": 1,
+      "b_only": 0,
+      "p": 1.0
+    },
+    "react_hydrogen_vs_guarded_cognitive_rollback": {
+      "a_only": 0,
+      "b_only": 0,
+      "p": 1.0
+    },
+    "cognitive_rollback_vs_guarded_cognitive_rollback": {
+      "a_only": 0,
+      "b_only": 1,
+      "p": 1.0
+    },
+    "react_sonnet_vs_factory_handoff": {
+      "a_only": 1,
+      "b_only": 1,
+      "p": 1.0
+    },
+    "react_sonnet_vs_epistemic_handoff": {
+      "a_only": 2,
+      "b_only": 0,
+      "p": 0.5
+    },
+    "react_sonnet_vs_hybrid_handoff": {
+      "a_only": 1,
+      "b_only": 1,
+      "p": 1.0
+    },
+    "factory_handoff_vs_epistemic_handoff": {
+      "a_only": 2,
+      "b_only": 0,
+      "p": 0.5
+    },
+    "factory_handoff_vs_hybrid_handoff": {
+      "a_only": 0,
+      "b_only": 0,
+      "p": 1.0
+    },
+    "epistemic_handoff_vs_hybrid_handoff": {
+      "a_only": 0,
+      "b_only": 2,
+      "p": 0.5
+    }
+  },
+  "difficulty": {
+    "react_hydrogen": {
+      "<15 min fix": {
+        "n": 6,
+        "resolved": 6
+      },
+      "15 min - 1 hour": {
+        "n": 6,
+        "resolved": 5
+      },
+      "1-4 hours": {
+        "n": 3,
+        "resolved": 0
+      }
+    },
+    "plan_exec_hydrogen": {
+      "<15 min fix": {
+        "n": 6,
+        "resolved": 6
+      },
+      "15 min - 1 hour": {
+        "n": 6,
+        "resolved": 4
+      },
+      "1-4 hours": {
+        "n": 3,
+        "resolved": 0
+      }
+    },
+    "rollback_hydrogen": {
+      "<15 min fix": {
+        "n": 6,
+        "resolved": 6
+      },
+      "15 min - 1 hour": {
+        "n": 6,
+        "resolved": 5
+      },
+      "1-4 hours": {
+        "n": 3,
+        "resolved": 0
+      }
+    },
+    "cognitive_rollback": {
+      "<15 min fix": {
+        "n": 6,
+        "resolved": 6
+      },
+      "15 min - 1 hour": {
+        "n": 6,
+        "resolved": 4
+      },
+      "1-4 hours": {
+        "n": 3,
+        "resolved": 0
+      }
+    },
+    "guarded_cognitive_rollback": {
+      "<15 min fix": {
+        "n": 6,
+        "resolved": 6
+      },
+      "15 min - 1 hour": {
+        "n": 6,
+        "resolved": 5
+      },
+      "1-4 hours": {
+        "n": 3,
+        "resolved": 0
+      }
+    },
+    "react_sonnet": {
+      "<15 min fix": {
+        "n": 6,
+        "resolved": 6
+      },
+      "15 min - 1 hour": {
+        "n": 6,
+        "resolved": 4
+      },
+      "1-4 hours": {
+        "n": 3,
+        "resolved": 0
+      }
+    },
+    "factory_handoff": {
+      "<15 min fix": {
+        "n": 6,
+        "resolved": 6
+      },
+      "15 min - 1 hour": {
+        "n": 6,
+        "resolved": 4
+      },
+      "1-4 hours": {
+        "n": 3,
+        "resolved": 0
+      }
+    },
+    "epistemic_handoff": {
+      "<15 min fix": {
+        "n": 6,
+        "resolved": 5
+      },
+      "15 min - 1 hour": {
+        "n": 6,
+        "resolved": 3
+      },
+      "1-4 hours": {
+        "n": 3,
+        "resolved": 0
+      }
+    },
+    "hybrid_handoff": {
+      "<15 min fix": {
+        "n": 6,
+        "resolved": 6
+      },
+      "15 min - 1 hour": {
+        "n": 6,
+        "resolved": 4
+      },
+      "1-4 hours": {
+        "n": 3,
+        "resolved": 0
+      }
+    }
+  },
+  "repo": {
+    "react_hydrogen": {
+      "django/django": {
+        "n": 9,
+        "resolved": 5
+      },
+      "sympy/sympy": {
+        "n": 6,
+        "resolved": 6
+      }
+    },
+    "plan_exec_hydrogen": {
+      "django/django": {
+        "n": 9,
+        "resolved": 5
+      },
+      "sympy/sympy": {
+        "n": 6,
+        "resolved": 5
+      }
+    },
+    "rollback_hydrogen": {
+      "django/django": {
+        "n": 9,
+        "resolved": 5
+      },
+      "sympy/sympy": {
+        "n": 6,
+        "resolved": 6
+      }
+    },
+    "cognitive_rollback": {
+      "django/django": {
+        "n": 9,
+        "resolved": 5
+      },
+      "sympy/sympy": {
+        "n": 6,
+        "resolved": 5
+      }
+    },
+    "guarded_cognitive_rollback": {
+      "django/django": {
+        "n": 9,
+        "resolved": 5
+      },
+      "sympy/sympy": {
+        "n": 6,
+        "resolved": 6
+      }
+    },
+    "react_sonnet": {
+      "django/django": {
+        "n": 9,
+        "resolved": 5
+      },
+      "sympy/sympy": {
+        "n": 6,
+        "resolved": 5
+      }
+    },
+    "factory_handoff": {
+      "django/django": {
+        "n": 9,
+        "resolved": 5
+      },
+      "sympy/sympy": {
+        "n": 6,
+        "resolved": 5
+      }
+    },
+    "epistemic_handoff": {
+      "django/django": {
+        "n": 9,
+        "resolved": 5
+      },
+      "sympy/sympy": {
+        "n": 6,
+        "resolved": 3
+      }
+    },
+    "hybrid_handoff": {
+      "django/django": {
+        "n": 9,
+        "resolved": 5
+      },
+      "sympy/sympy": {
+        "n": 6,
+        "resolved": 5
+      }
+    }
+  },
+  "bench": {
+    "contracts": {
+      "path_jail_enforced": true,
+      "read_only_enforced": true,
+      "atomic_rollback_exact": true,
+      "artifact_handoff": true,
+      "capability_switch_clean": true,
+      "negative_memory_persists": true,
+      "epistemic_view_reset": true,
+      "hybrid_thought_strip_keeps_evidence": true,
+      "error_typed_rollback_guard": true
+    },
+    "microbenchmark_django_30iters": {
+      "search": {
+        "n": 30,
+        "mean_ms": 17.11,
+        "p50_ms": 17.05,
+        "p95_ms": 17.43
+      },
+      "read_file": {
+        "n": 30,
+        "mean_ms": 0.61,
+        "p50_ms": 0.61,
+        "p95_ms": 0.66
+      },
+      "checkpoint": {
+        "n": 30,
+        "mean_ms": 479.74,
+        "p50_ms": 477.12,
+        "p95_ms": 490.02
+      },
+      "edit_file": {
+        "n": 30,
+        "mean_ms": 487.6,
+        "p50_ms": 483.97,
+        "p95_ms": 503.77
+      },
+      "rollback": {
+        "n": 30,
+        "mean_ms": 185.72,
+        "p50_ms": 183.59,
+        "p95_ms": 204.4
+      }
+    },
+    "architecture_loc": {
+      "num_loops": 8,
+      "kernel_loc": 375,
+      "loops_file_total_loc": 332,
+      "per_loop_loc": {
+        "run_react_loop": 14,
+        "run_plan_exec_loop": 29,
+        "run_rollback_loop": 22,
+        "run_factory_handoff_loop": 35,
+        "run_cognitive_rollback_loop": 34,
+        "run_epistemic_handoff_loop": 46,
+        "run_guarded_cognitive_rollback_loop": 41,
+        "run_hybrid_handoff_loop": 46
+      },
+      "shared_factory_total_loc": 707,
+      "standalone_harnesses_loc": 3267,
+      "loc_reduction_pct": 78.4
+    }
+  }
+}
